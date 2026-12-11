@@ -1,116 +1,14 @@
-
-<script>
-    const empId = localStorage.getItem("employee_id");
-    const userRole = (localStorage.getItem("user_role") || "").toLowerCase();
-
-    if (!empId) {
-        window.location.replace("login.html");
-    } else if (userRole !== "hr" && userRole !== "admin") {
-        window.location.replace("homepage.html");
-    }
-
-    async function loadAdminPayroll() {
-        const tbody = document.querySelector("#payrollTable tbody");
-        tbody.innerHTML =
-            '<tr><td colspan="8">Loading payroll data...</td></tr>';
-
-        try {
-            const response = await fetch("/api/admin/payroll");
-            const result = await response.json();
-
-            if (!response.ok) {
-                throw new Error(result.detail || result.error || "Request failed");
-            }
-
-            const records = result.data || [];
-            tbody.innerHTML = "";
-
-            if (records.length === 0) {
-                tbody.innerHTML =
-                    '<tr><td colspan="8">No payroll records found.</td></tr>';
-                return;
-            }
-
-            records.forEach(pay => {
-                const tr = document.createElement("tr");
-
-                const employeeCell = document.createElement("td");
-                const employee = document.createElement("div");
-                employee.className = "employee";
-
-                const avatar = document.createElement("div");
-                avatar.className = "avatar";
-                avatar.textContent = pay.Name
-                    ? pay.Name.substring(0, 2).toUpperCase()
-                    : "EMP";
-
-                const info = document.createElement("div");
-
-                const name = document.createElement("div");
-                name.className = "employee-name";
-                name.textContent = pay.Name || "Unknown";
-
-                const id = document.createElement("div");
-                id.className = "employee-id";
-                id.textContent = "ID: " + (pay.Employee_ID ?? "--");
-
-                info.append(name, id);
-                employee.append(avatar, info);
-                employeeCell.appendChild(employee);
-                tr.appendChild(employeeCell);
-
-                const department = document.createElement("td");
-                department.textContent = pay.Department || "--";
-                tr.appendChild(department);
-
-                const amounts = [
-                    pay.Base_Salary,
-                    pay.Allowances,
-                    pay.Deductions,
-                    pay.Net_Pay
-                ];
-
-                amounts.forEach((amount, index) => {
-                    const td = document.createElement("td");
-                    td.textContent = "₹" +
-                        Number(amount || 0).toLocaleString("en-IN");
-
-                    if (index === 0) td.className = "salary";
-                    if (index === 3) td.className = "net-salary";
-
-                    tr.appendChild(td);
-                });
-
-                const statusCell = document.createElement("td");
-                const status = document.createElement("span");
-                status.className = "status processed";
-                status.textContent = "Recorded";
-                statusCell.appendChild(status);
-                tr.appendChild(statusCell);
-
-                const actionCell = document.createElement("td");
-                const note = document.createElement("span");
-                note.textContent = "Details view not available";
-                note.style.fontSize = "12px";
-                note.style.color = "#6b7280";
-                actionCell.appendChild(note);
-                tr.appendChild(actionCell);
-
-                tbody.appendChild(tr);
-            });
-
-        } catch (error) {
-            console.error("Error loading payroll:", error);
-            tbody.innerHTML =
-                '<tr><td colspan="8">Unable to load payroll data. Please try again.</td></tr>';
-        }
-    }
-
-    function logout() {
+async function logout() {
+    try {
+        await fetch("/api/logout", {
+            method: "POST",
+            credentials: "same-origin"
+        });
+    } catch (error) {
+        console.error("Logout request failed:", error);
+    } finally {
         localStorage.removeItem("employee_id");
         localStorage.removeItem("user_role");
         window.location.replace("login.html");
     }
-
-    loadAdminPayroll();
-</script>
+}
