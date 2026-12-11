@@ -1,58 +1,14 @@
-
-<script>
-    const empId = localStorage.getItem("employee_id");
-
-    if (!empId) {
-      window.location.replace("login.html");
-    }
-
-    async function loadDashboard() {
-      if (!empId) return;
-
-      try {
-        const response = await fetch(`/api/profile/${encodeURIComponent(empId)}`);
-        const result = await response.json();
-
-        if (response.status === 401 || response.status === 403) {
-          logout();
-          return;
-        }
-
-        if (response.ok && result.data) {
-          const name = result.data.Name || "Employee";
-          const firstName = name.trim().split(/\s+/)[0];
-
-          const hour = new Date().getHours();
-          const greeting =
-            hour < 12 ? "Good morning" :
-            hour < 17 ? "Good afternoon" :
-            "Good evening";
-
-          document.getElementById("welcomeMessage").textContent =
-            `${greeting}, ${firstName}!`;
-        } else {
-          document.getElementById("welcomeMessage").textContent =
-            "Welcome to Dayflow!";
-        }
-      } catch (error) {
-        console.error("Dashboard loading failed:", error);
-        document.getElementById("welcomeMessage").textContent =
-          "Welcome to Dayflow!";
-      }
-    }
-
-    function logout() {
-      localStorage.removeItem("employee_id");
-      localStorage.removeItem("user_role");
-      window.location.replace("login.html");
-    }
-
-    document.getElementById("date").textContent =
-      new Date().toLocaleDateString("en-IN", {
-        month: "short",
-        day: "numeric",
-        year: "numeric"
-      });
-
-    loadDashboard();
-</script>
+async function logout() {
+  try {
+    await fetch("/api/logout", {
+      method: "POST",
+      credentials: "same-origin"
+    });
+  } catch (error) {
+    console.error("Logout request failed:", error);
+  } finally {
+    localStorage.removeItem("employee_id");
+    localStorage.removeItem("user_role");
+    window.location.replace("login.html");
+  }
+}
