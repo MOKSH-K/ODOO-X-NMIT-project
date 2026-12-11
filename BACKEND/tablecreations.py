@@ -1,16 +1,24 @@
+
+import os
 import mysql.connector
 
+
 def create_tables():
+    connection = None
+    cursor = None
+
     try:
         connection = mysql.connector.connect(
-            host='localhost',
-            user='root',
-            password='Hussain13620_root',
-            database='dayflow_hrms'
+            host=os.getenv("MYSQL_HOST"),
+            user=os.getenv("MYSQL_USER"),
+            password=os.getenv("MYSQL_PASSWORD"),
+            database=os.getenv("MYSQL_DATABASE"),
+            port=int(os.getenv("MYSQL_PORT", "3306")),
+            connection_timeout=10
         )
+
         cursor = connection.cursor()
 
-        # 1. User Authentication Table
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS UserAndAuth (
                 Employee_ID INT PRIMARY KEY,
@@ -21,7 +29,6 @@ def create_tables():
             )
         """)
 
-        # 2. Employee Profile Table (Manager_ID and Document_Links removed)
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS EMPprof (
                 Employee_ID INT PRIMARY KEY,
@@ -30,11 +37,12 @@ def create_tables():
                 Designation VARCHAR(100),
                 Phone_no BIGINT,
                 DOJ DATE,
-                FOREIGN KEY (Employee_ID) REFERENCES UserAndAuth(Employee_ID) ON DELETE CASCADE
+                FOREIGN KEY (Employee_ID)
+                    REFERENCES UserAndAuth(Employee_ID)
+                    ON DELETE CASCADE
             )
         """)
 
-        # 3. Attendance Logs Table
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS AttendanceLogs (
                 Log_ID INT AUTO_INCREMENT PRIMARY KEY,
@@ -43,11 +51,12 @@ def create_tables():
                 Check_In_Time TIME,
                 Check_Out_Time TIME,
                 Status VARCHAR(50) NOT NULL,
-                FOREIGN KEY (Employee_ID) REFERENCES UserAndAuth(Employee_ID) ON DELETE CASCADE
+                FOREIGN KEY (Employee_ID)
+                    REFERENCES UserAndAuth(Employee_ID)
+                    ON DELETE CASCADE
             )
         """)
 
-        # 4. Leave Requests Table
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS LeaveRequests (
                 Request_ID INT AUTO_INCREMENT PRIMARY KEY,
@@ -57,11 +66,12 @@ def create_tables():
                 End_Date DATE NOT NULL,
                 Remarks TEXT,
                 Status VARCHAR(50) DEFAULT 'Pending',
-                FOREIGN KEY (Employee_ID) REFERENCES UserAndAuth(Employee_ID) ON DELETE CASCADE
+                FOREIGN KEY (Employee_ID)
+                    REFERENCES UserAndAuth(Employee_ID)
+                    ON DELETE CASCADE
             )
         """)
 
-        # 5. Payroll Table
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS Payroll (
                 Payroll_ID INT AUTO_INCREMENT PRIMARY KEY,
@@ -71,20 +81,28 @@ def create_tables():
                 Deductions DECIMAL(10, 2) DEFAULT 0.00,
                 Net_Pay DECIMAL(10, 2) NOT NULL,
                 Pay_Period VARCHAR(50) NOT NULL,
-                FOREIGN KEY (Employee_ID) REFERENCES UserAndAuth(Employee_ID) ON DELETE CASCADE
+                FOREIGN KEY (Employee_ID)
+                    REFERENCES UserAndAuth(Employee_ID)
+                    ON DELETE CASCADE
             )
         """)
 
         connection.commit()
         print("All database tables created successfully!")
 
-    except Exception as e:
-        print(f"Error creating tables: {e}")
+    except mysql.connector.Error as err:
+        if connection:
+            connection.rollback()
+        print(f"Database table creation failed: {err}")
+        raise
+
     finally:
-        if 'cursor' in locals() and cursor:
+        if cursor:
             cursor.close()
-        if 'connection' in locals() and connection.is_connected():
+
+        if connection and connection.is_connected():
             connection.close()
 
-if __name__ == '__main__':
+
+if __name__ == "__main__":
     create_tables()
