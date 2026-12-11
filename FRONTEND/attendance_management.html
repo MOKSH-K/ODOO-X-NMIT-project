@@ -1,100 +1,14 @@
-
-<script>
-    const empId = localStorage.getItem("employee_id");
-    const userRole = (localStorage.getItem("user_role") || "").toLowerCase();
-
-    if (!empId) {
-        window.location.replace("login.html");
-    } else if (userRole !== "hr" && userRole !== "admin") {
-        window.location.replace("homepage.html");
-    }
-
-    async function loadAdminAttendance() {
-        const tbody = document.querySelector("#attendanceTable tbody");
-        tbody.innerHTML =
-            '<tr><td colspan="5">Loading attendance records...</td></tr>';
-
-        try {
-            const response = await fetch("/api/admin/attendance/today");
-            const result = await response.json();
-
-            if (!response.ok) {
-                throw new Error(result.detail || result.error || "Request failed");
-            }
-
-            const records = result.data || [];
-            tbody.innerHTML = "";
-
-            if (records.length === 0) {
-                tbody.innerHTML =
-                    '<tr><td colspan="5">No attendance records found for today.</td></tr>';
-                return;
-            }
-
-            records.forEach(rec => {
-                const tr = document.createElement("tr");
-
-                const employeeCell = document.createElement("td");
-                const employee = document.createElement("div");
-                employee.className = "employee";
-
-                const avatar = document.createElement("div");
-                avatar.className = "avatar";
-                avatar.textContent = rec.Name
-                    ? rec.Name.substring(0, 2).toUpperCase()
-                    : "EMP";
-
-                const info = document.createElement("div");
-
-                const name = document.createElement("div");
-                name.className = "employee-name";
-                name.textContent = rec.Name || "Unknown";
-
-                const id = document.createElement("div");
-                id.className = "employee-id";
-                id.textContent = "ID: " + (rec.Employee_ID ?? "--");
-
-                info.append(name, id);
-                employee.append(avatar, info);
-                employeeCell.appendChild(employee);
-                tr.appendChild(employeeCell);
-
-                const dateCell = document.createElement("td");
-                dateCell.textContent = rec.Log_Date
-                    ? new Date(rec.Log_Date).toLocaleDateString("en-IN")
-                    : "--";
-                tr.appendChild(dateCell);
-
-                [rec.Check_In_Time, rec.Check_Out_Time].forEach(value => {
-                    const td = document.createElement("td");
-                    td.textContent = value || "--";
-                    tr.appendChild(td);
-                });
-
-                const statusCell = document.createElement("td");
-                const status = document.createElement("span");
-                status.className = "status " +
-                    (rec.Status === "Present" ? "present" :
-                     rec.Status === "Leave" ? "on-leave" : "absent");
-                status.textContent = rec.Status || "Unknown";
-                statusCell.appendChild(status);
-                tr.appendChild(statusCell);
-
-                tbody.appendChild(tr);
-            });
-
-        } catch (error) {
-            console.error("Error loading attendance:", error);
-            tbody.innerHTML =
-                '<tr><td colspan="5">Unable to load attendance records. Please try again.</td></tr>';
-        }
-    }
-
-    function logout() {
+async function logout() {
+    try {
+        await fetch("/api/logout", {
+            method: "POST",
+            credentials: "same-origin"
+        });
+    } catch (error) {
+        console.error("Logout request failed:", error);
+    } finally {
         localStorage.removeItem("employee_id");
         localStorage.removeItem("user_role");
         window.location.replace("login.html");
     }
-
-    loadAdminAttendance();
-</script>
+}
