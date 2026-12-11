@@ -1,111 +1,48 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dayflow - Salary Details</title>
-    <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, sans-serif; }
-        body { background-color: #f5f8fc; color: #1f2937; }
-        .header { height: 70px; background-color: white; border-bottom: 1px solid #e5e7eb; display: flex; align-items: center; justify-content: space-between; padding: 0 40px; }
-        .logo { font-size: 26px; font-weight: bold; color: #1677d2; }
-        .logout { border: 1px solid #d1d5db; background-color: white; padding: 9px 16px; border-radius: 7px; cursor: pointer; }
-        .layout { display: flex; min-height: calc(100vh - 70px); }
-        .sidebar { width: 230px; background-color: #102a43; padding: 25px 15px; }
-        .sidebar a { display: block; text-decoration: none; color: #cbd5e1; padding: 13px 15px; margin-bottom: 5px; border-radius: 7px; font-size: 15px; }
-        .sidebar a:hover { background-color: #1c3b5a; color: white; }
-        .sidebar a.active { background-color: #1677d2; color: white; }
-        .content { flex: 1; padding: 35px; max-width: 1150px; }
-        .salary-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-bottom: 20px; }
-        .salary-card { background-color: white; border: 1px solid #e5e7eb; border-radius: 12px; padding: 22px; }
-        .salary-card small { color: #6b7280; font-size: 13px; }
-        .salary-card strong { display: block; font-size: 27px; margin-top: 8px; }
-        .salary-card.highlight { background-color: #1677d2; color: white; }
-        .salary-card.highlight small { color: #dbeeff; }
-        .salary-details { background-color: white; border: 1px solid #e5e7eb; border-radius: 12px; padding: 25px; margin-bottom: 20px; }
-        .employee-info { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; padding-bottom: 25px; margin-bottom: 25px; border-bottom: 1px solid #e5e7eb; }
-        .info-item { display: flex; flex-direction: column; gap: 6px; }
-        .info-item label { color: #6b7280; font-size: 13px; }
-        .info-item span { font-size: 15px; font-weight: 500; }
-        table { width: 100%; border-collapse: collapse; }
-        th, td { text-align: left; padding: 14px; border-bottom: 1px solid #edf1f5; font-size: 14px; }
-        td:last-child, th:last-child { text-align: right; }
-        .total-row td { font-weight: bold; font-size: 15px; border-bottom: none; }
-        .net-pay { color: #1677d2; font-size: 18px !important; }
-    </style>
-</head>
-<body>
 
-    <header class="header">
-        <div class="logo">dayflow</div>
-        <button class="logout" onclick="logout()">Logout</button>
-    </header>
+<script>
+    const empId = localStorage.getItem("employee_id");
 
-    <div class="layout">
-        <aside class="sidebar">
-            <a href="homepage.html">Dashboard</a>
-            <a href="profile.html">Profile</a>
-            <a href="attendance.html">Attendance</a>
-            <a href="leave.html">Leave Requests</a>
-            <a href="payroll.html" class="active">Salary Details</a>
-        </aside>
+    if (!empId) {
+        window.location.href = "login.html";
+    }
 
-        <main class="content">
-            <h1>Salary Details</h1><br>
+    async function loadPayrollInfo() {
+        try {
+            const response = await fetch(
+                `/api/profile/${encodeURIComponent(empId)}`
+            );
 
-            <div class="salary-summary">
-                <div class="salary-card"><small>Monthly Gross</small><strong>₹45,000</strong></div>
-                <div class="salary-card"><small>Total Deductions</small><strong>₹5,200</strong></div>
-                <div class="salary-card highlight"><small>Net Salary</small><strong>₹39,800</strong></div>
-            </div>
+            const result = await response.json();
 
-            <div class="salary-details">
-                <h2>Employee Information</h2><br>
-                <div class="employee-info">
-                    <div class="info-item"><label>Employee ID</label><span id="pay-id">Loading...</span></div>
-                    <div class="info-item"><label>Employee Name</label><span id="pay-name">Loading...</span></div>
-                    <div class="info-item"><label>Department</label><span id="pay-dept">Loading...</span></div>
-                    <div class="info-item"><label>Pay Period</label><span id="pay-period">August 2026</span></div>
-                </div>
-
-                <h2>Salary Structure</h2>
-                <table>
-                    <thead><tr><th>Component</th><th>Amount</th></tr></thead>
-                    <tbody>
-                        <tr><td>Basic Salary</td><td>₹25,000</td></tr>
-                        <tr><td>HRA</td><td>₹10,000</td></tr>
-                        <tr><td>Transport & Other</td><td>₹10,000</td></tr>
-                        <tr class="total-row"><td>Gross Salary</td><td>₹45,000</td></tr>
-                        <tr><td>PF & Tax</td><td>₹5,200</td></tr>
-                        <tr class="total-row"><td>Net Salary</td><td class="net-pay">₹39,800</td></tr>
-                    </tbody>
-                </table>
-            </div>
-        </main>
-    </div>
-
-    <script>
-        const empId = localStorage.getItem("employee_id");
-        if (!empId) window.location.href = "login.html";
-
-        async function loadPayrollInfo() {
-            try {
-                // Fetch profile to populate the top section of the payslip
-                const response = await fetch(`http://127.0.0.1:5000/api/profile/${empId}`);
-                const result = await response.json();
-                
-                if (response.ok && result.data) {
-                    document.getElementById('pay-id').innerText = result.data.Employee_ID;
-                    document.getElementById('pay-name').innerText = result.data.Name || "N/A";
-                    document.getElementById('pay-dept').innerText = result.data.Department || "N/A";
-                }
-            } catch (error) { 
-                console.error("Error loading payroll info", error); 
+            if (!response.ok || !result.data) {
+                throw new Error("Unable to load employee information.");
             }
-        }
 
-        function logout() { localStorage.clear(); window.location.href = "login.html"; }
+            document.getElementById("pay-id").textContent =
+                result.data.Employee_ID || empId;
+
+            document.getElementById("pay-name").textContent =
+                result.data.Name || "Not available";
+
+            document.getElementById("pay-dept").textContent =
+                result.data.Department || "Not available";
+
+        } catch (error) {
+            console.error("Payroll information error:", error);
+
+            document.getElementById("pay-id").textContent = empId;
+            document.getElementById("pay-name").textContent = "Unable to load";
+            document.getElementById("pay-dept").textContent = "Unable to load";
+        }
+    }
+
+    function logout() {
+        localStorage.removeItem("employee_id");
+        localStorage.removeItem("user_role");
+        window.location.href = "login.html";
+    }
+
+    if (empId) {
         loadPayrollInfo();
-    </script>
-</body>
-</html>
+    }
+</script>
