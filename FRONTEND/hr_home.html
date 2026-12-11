@@ -1,139 +1,14 @@
-
-<script>
-    const empId = localStorage.getItem("employee_id");
-    const userRole = (localStorage.getItem("user_role") || "").toLowerCase();
-
-    if (!empId) {
-        window.location.replace("login.html");
-    } else if (userRole !== "hr" && userRole !== "admin") {
-        window.location.replace("homepage.html");
-    }
-
-    async function fetchJSON(url) {
-        const response = await fetch(url);
-        const result = await response.json();
-
-        if (!response.ok) {
-            throw new Error(result.detail || result.error || "Request failed");
-        }
-
-        return result;
-    }
-
-    async function loadHRDashboard() {
-        if (!empId || (userRole !== "hr" && userRole !== "admin")) return;
-
-        try {
-            // Dashboard metrics
-            const statResult = await fetchJSON("/api/admin/dashboard");
-
-            document.getElementById("stat-total").textContent =
-                statResult.data.total_employees ?? 0;
-
-            document.getElementById("stat-leave").textContent =
-                statResult.data.on_leave_today ?? 0;
-
-            // Today's attendance
-            const attResult = await fetchJSON("/api/admin/attendance/today");
-            const attList = document.getElementById("attendance-list");
-            attList.innerHTML = "";
-
-            let presentCount = 0;
-            const attendance = attResult.data || [];
-
-            if (attendance.length > 0) {
-                attendance.forEach(record => {
-                    if (record.Status === "Present") presentCount++;
-
-                    const row = document.createElement("div");
-                    row.className = "attendance-row";
-
-                    const employee = document.createElement("div");
-                    employee.className = "employee";
-
-                    const avatar = document.createElement("div");
-                    avatar.className = "avatar";
-                    avatar.textContent = record.Name
-                        ? record.Name.substring(0, 2).toUpperCase()
-                        : "EMP";
-
-                    const info = document.createElement("div");
-                    info.className = "employee-info";
-
-                    const name = document.createElement("strong");
-                    name.textContent = record.Name || "Employee";
-
-                    const time = document.createElement("small");
-                    time.textContent = "Time In: " + (record.Check_In_Time || "--");
-
-                    info.append(name, time);
-                    employee.append(avatar, info);
-
-                    const badge = document.createElement("span");
-                    badge.className = "badge " +
-                        (record.Status === "Absent" ? "absent" :
-                         record.Status === "Leave" ? "leave" : "present");
-                    badge.textContent = record.Status || "Unknown";
-
-                    row.append(employee, badge);
-                    attList.appendChild(row);
-                });
-            } else {
-                attList.textContent = "No attendance records for today.";
-            }
-
-            document.getElementById("stat-present").textContent = presentCount;
-
-            // Pending leave requests
-            const leaveResult = await fetchJSON("/api/admin/leave/pending");
-            const leaveList = document.getElementById("leave-list");
-            leaveList.innerHTML = "";
-
-            const requests = leaveResult.data || [];
-            document.getElementById("stat-pending").textContent = requests.length;
-
-            if (requests.length > 0) {
-                requests.forEach(req => {
-                    const row = document.createElement("div");
-                    row.className = "leave-row";
-
-                    const top = document.createElement("div");
-                    top.className = "leave-top";
-
-                    const name = document.createElement("strong");
-                    name.textContent = req.Name || "Employee";
-
-                    const badge = document.createElement("span");
-                    badge.className = "badge leave";
-                    badge.textContent = "Pending";
-
-                    top.append(name, badge);
-
-                    const details = document.createElement("p");
-                    details.textContent =
-                        `${req.Leave_Type || "Leave"} • ${req.Start_Date || "--"} to ${req.End_Date || "--"}`;
-
-                    row.append(top, details);
-                    leaveList.appendChild(row);
-                });
-            } else {
-                leaveList.textContent = "No pending requests!";
-            }
-
-        } catch (error) {
-            console.error("Error loading HR dashboard:", error);
-            document.getElementById("attendance-list").textContent =
-                "Unable to load attendance data.";
-            document.getElementById("leave-list").textContent =
-                "Unable to load leave requests.";
-        }
-    }
-
-    function logout() {
+async function logout() {
+    try {
+        await fetch("/api/logout", {
+            method: "POST",
+            credentials: "same-origin"
+        });
+    } catch (error) {
+        console.error("Logout request failed:", error);
+    } finally {
         localStorage.removeItem("employee_id");
         localStorage.removeItem("user_role");
         window.location.replace("login.html");
     }
-
-    loadHRDashboard();
-</script>
+}
