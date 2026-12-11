@@ -1,85 +1,14 @@
-
-<script>
-    const empId = localStorage.getItem("employee_id");
-
-    if (!empId) {
-        window.location.href = "login.html";
-    }
-
-    async function loadAttendance() {
-        const tbody = document.getElementById("attTable");
-        tbody.textContent = "";
-
-        try {
-            const response = await fetch(
-                `/api/attendance/${encodeURIComponent(empId)}`
-            );
-
-            const result = await response.json();
-
-            if (!response.ok) {
-                throw new Error(result.detail || "Could not load attendance.");
-            }
-
-            if (!Array.isArray(result.data) || result.data.length === 0) {
-                const tr = document.createElement("tr");
-                const td = document.createElement("td");
-                td.colSpan = 4;
-                td.textContent = "No attendance logs found.";
-                tr.appendChild(td);
-                tbody.appendChild(tr);
-                return;
-            }
-
-            result.data.forEach(row => {
-                const tr = document.createElement("tr");
-
-                const values = [
-                    row.Log_Date
-                        ? new Date(row.Log_Date).toLocaleDateString()
-                        : "--",
-                    row.Check_In_Time || "--",
-                    row.Check_Out_Time || "--",
-                    row.Status || "--"
-                ];
-
-                values.forEach((value, index) => {
-                    const td = document.createElement("td");
-                    td.textContent = value;
-
-                    if (index === 3 && row.Status) {
-                        const status = document.createElement("span");
-                        status.className = "status present";
-                        status.textContent = row.Status;
-                        td.textContent = "";
-                        td.appendChild(status);
-                    }
-
-                    tr.appendChild(td);
-                });
-
-                tbody.appendChild(tr);
-            });
-        } catch (error) {
-            console.error("Attendance error:", error);
-            tbody.textContent = "";
-
-            const tr = document.createElement("tr");
-            const td = document.createElement("td");
-            td.colSpan = 4;
-            td.textContent = "Unable to load attendance. Please try again later.";
-            tr.appendChild(td);
-            tbody.appendChild(tr);
-        }
-    }
-
-    function logout() {
+async function logout() {
+    try {
+        await fetch("/api/logout", {
+            method: "POST",
+            credentials: "same-origin"
+        });
+    } catch (error) {
+        console.error("Logout request failed:", error);
+    } finally {
         localStorage.removeItem("employee_id");
         localStorage.removeItem("user_role");
-        window.location.href = "login.html";
+        window.location.replace("login.html");
     }
-
-    if (empId) {
-        loadAttendance();
-    }
-</script>
+}
