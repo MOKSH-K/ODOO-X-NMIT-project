@@ -1,114 +1,14 @@
-
-<script>
-    const empId = localStorage.getItem("employee_id");
-    const userRole = (localStorage.getItem("user_role") || "").toLowerCase();
-
-    if (!empId) {
-        window.location.replace("login.html");
-    } else if (userRole !== "hr" && userRole !== "admin") {
-        window.location.replace("homepage.html");
-    }
-
-    async function loadPendingLeaves() {
-        const tbody = document.querySelector("#leaveTable tbody");
-        tbody.innerHTML =
-            '<tr><td colspan="6">Loading pending leave requests...</td></tr>';
-
-        try {
-            const response = await fetch("/api/admin/leave/pending");
-            const result = await response.json();
-
-            if (!response.ok) {
-                throw new Error(result.detail || result.error || "Request failed");
-            }
-
-            const requests = result.data || [];
-            tbody.innerHTML = "";
-
-            if (requests.length === 0) {
-                tbody.innerHTML =
-                    '<tr><td colspan="6">No pending requests! You are all caught up.</td></tr>';
-                return;
-            }
-
-            requests.forEach(req => {
-                const tr = document.createElement("tr");
-
-                const employeeCell = document.createElement("td");
-                const employee = document.createElement("div");
-                employee.className = "employee";
-
-                const avatar = document.createElement("div");
-                avatar.className = "avatar";
-                avatar.textContent = req.Name
-                    ? req.Name.substring(0, 2).toUpperCase()
-                    : "EMP";
-
-                const info = document.createElement("div");
-
-                const name = document.createElement("div");
-                name.className = "employee-name";
-                name.textContent = req.Name || "Unknown";
-
-                const id = document.createElement("div");
-                id.className = "employee-id";
-                id.textContent = "ID: " + (req.Employee_ID ?? "--");
-
-                info.append(name, id);
-                employee.append(avatar, info);
-                employeeCell.appendChild(employee);
-                tr.appendChild(employeeCell);
-
-                const typeCell = document.createElement("td");
-                typeCell.className = "leave-type";
-                typeCell.textContent = req.Leave_Type || "--";
-                tr.appendChild(typeCell);
-
-                const datesCell = document.createElement("td");
-                const start = req.Start_Date
-                    ? new Date(req.Start_Date).toLocaleDateString("en-IN")
-                    : "--";
-                const end = req.End_Date
-                    ? new Date(req.End_Date).toLocaleDateString("en-IN")
-                    : "--";
-                datesCell.textContent = start + " to " + end;
-                tr.appendChild(datesCell);
-
-                const reasonCell = document.createElement("td");
-                reasonCell.className = "reason";
-                reasonCell.textContent = req.Remarks || "--";
-                tr.appendChild(reasonCell);
-
-                const statusCell = document.createElement("td");
-                const status = document.createElement("span");
-                status.className = "status pending";
-                status.textContent = "Pending";
-                statusCell.appendChild(status);
-                tr.appendChild(statusCell);
-
-                const actionCell = document.createElement("td");
-                const note = document.createElement("span");
-                note.textContent = "Approval feature not yet connected";
-                note.style.color = "#6b7280";
-                note.style.fontSize = "12px";
-                actionCell.appendChild(note);
-                tr.appendChild(actionCell);
-
-                tbody.appendChild(tr);
-            });
-
-        } catch (error) {
-            console.error("Error loading leave requests:", error);
-            tbody.innerHTML =
-                '<tr><td colspan="6">Unable to load leave requests. Please try again.</td></tr>';
-        }
-    }
-
-    function logout() {
+async function logout() {
+    try {
+        await fetch("/api/logout", {
+            method: "POST",
+            credentials: "same-origin"
+        });
+    } catch (error) {
+        console.error("Logout request failed:", error);
+    } finally {
         localStorage.removeItem("employee_id");
         localStorage.removeItem("user_role");
         window.location.replace("login.html");
     }
-
-    loadPendingLeaves();
-</script>
+}
