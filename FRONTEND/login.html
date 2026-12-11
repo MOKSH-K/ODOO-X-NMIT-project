@@ -3,114 +3,114 @@
     const API_BASE = "/api";
 
     function showForm(type) {
-      document.getElementById("loginForm").classList.toggle("active", type === "login");
-      document.getElementById("signupForm").classList.toggle("active", type === "signup");
-      document.getElementById("loginTab").classList.toggle("active", type === "login");
-      document.getElementById("signupTab").classList.toggle("active", type === "signup");
+        document.getElementById("loginForm").classList.toggle("active", type === "login");
+        document.getElementById("signupForm").classList.toggle("active", type === "signup");
+        document.getElementById("loginTab").classList.toggle("active", type === "login");
+        document.getElementById("signupTab").classList.toggle("active", type === "signup");
 
-      document.getElementById("formTitle").textContent =
-        type === "login" ? "Welcome back" : "Create your account";
+        document.getElementById("formTitle").textContent =
+            type === "login" ? "Welcome back" : "Create your account";
 
-      document.getElementById("formSubtitle").textContent =
-        type === "login"
-          ? "Sign in to continue to your Dayflow workspace."
-          : "Enter your details to create your Dayflow account.";
+        document.getElementById("formSubtitle").textContent =
+            type === "login"
+                ? "Sign in to continue to your Dayflow workspace."
+                : "Enter your details to create your Dayflow account.";
     }
 
     function showMessage(elementId, text, type) {
-      const el = document.getElementById(elementId);
-      el.textContent = text;
-      el.className = "message " + type;
+        const el = document.getElementById(elementId);
+        el.textContent = text;
+        el.className = "message " + type;
     }
 
     async function sendRequest(endpoint, data) {
-      const response = await fetch(`${API_BASE}/${endpoint}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data)
-      });
+        const response = await fetch(`${API_BASE}/${endpoint}`, {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(data)
+        });
 
-      const result = await response.json().catch(() => ({}));
+        const result = await response.json().catch(() => ({}));
 
-      if (!response.ok) {
-        throw new Error(result.message || "Request failed. Please try again.");
-      }
+        if (!response.ok) {
+            throw new Error(result.message || "Request failed. Please try again.");
+        }
 
-      return result;
+        return result;
     }
 
     async function handleSignup(event) {
-      event.preventDefault();
+        event.preventDefault();
 
-      const button = document.getElementById("signupButton");
-      button.disabled = true;
-      button.textContent = "Creating...";
+        const button = document.getElementById("signupButton");
+        button.disabled = true;
+        button.textContent = "Creating...";
 
-      const data = {
-        Employee_ID: Number(document.getElementById("employeeId").value),
-        Email: document.getElementById("signupEmail").value.trim(),
-        password: document.getElementById("signupPassword").value
-      };
+        const data = {
+            Employee_ID: Number(document.getElementById("employeeId").value),
+            Email: document.getElementById("signupEmail").value.trim(),
+            password: document.getElementById("signupPassword").value
+        };
 
-      try {
-        const result = await sendRequest("signup", data);
+        try {
+            const result = await sendRequest("signup", data);
 
-        showMessage(
-          "signupMessage",
-          result.message || "Account created successfully. Please sign in.",
-          "success"
-        );
+            showMessage(
+                "signupMessage",
+                result.message || "Account created successfully. Please sign in.",
+                "success"
+            );
 
-        document.getElementById("signupForm").reset();
+            document.getElementById("signupForm").reset();
+            setTimeout(() => showForm("login"), 1500);
 
-        setTimeout(() => showForm("login"), 1500);
-
-      } catch (error) {
-        showMessage("signupMessage", error.message, "error");
-      } finally {
-        button.disabled = false;
-        button.textContent = "Create Account";
-      }
+        } catch (error) {
+            showMessage("signupMessage", error.message, "error");
+        } finally {
+            button.disabled = false;
+            button.textContent = "Create Account";
+        }
     }
 
     async function handleLogin(event) {
-      event.preventDefault();
+        event.preventDefault();
 
-      const button = document.getElementById("loginButton");
-      button.disabled = true;
-      button.textContent = "Signing in...";
+        const button = document.getElementById("loginButton");
+        button.disabled = true;
+        button.textContent = "Signing in...";
 
-      const data = {
-        Email: document.getElementById("loginEmail").value.trim(),
-        password: document.getElementById("loginPassword").value
-      };
+        const data = {
+            Email: document.getElementById("loginEmail").value.trim(),
+            password: document.getElementById("loginPassword").value
+        };
 
-      try {
-        const result = await sendRequest("login", data);
+        try {
+            const result = await sendRequest("login", data);
 
-        if (!result.data || !result.data.Employee_ID) {
-          throw new Error("Invalid server response. Please try again.");
+            if (!result.data || !result.data.Employee_ID) {
+                throw new Error("Invalid server response. Please try again.");
+            }
+
+            // These values help the frontend choose which page to display.
+            // The backend session remains the actual security check.
+            localStorage.setItem("employee_id", result.data.Employee_ID);
+            localStorage.setItem("user_role", result.data.UserRole || "Employee");
+
+            showMessage("loginMessage", "Login successful! Redirecting...", "success");
+
+            const role = (result.data.UserRole || "").toLowerCase();
+
+            window.location.href =
+                role === "admin" || role === "hr"
+                    ? "hr_home.html"
+                    : "homepage.html";
+
+        } catch (error) {
+            showMessage("loginMessage", error.message, "error");
+        } finally {
+            button.disabled = false;
+            button.textContent = "Sign In";
         }
-
-        localStorage.setItem("employee_id", result.data.Employee_ID);
-        localStorage.setItem("user_role", result.data.UserRole || "Employee");
-
-        showMessage("loginMessage", "Login successful! Redirecting...", "success");
-
-        setTimeout(() => {
-          const role = (result.data.UserRole || "").toLowerCase();
-
-          window.location.href =
-            role === "admin" || role === "hr"
-              ? "hr_home.html"
-              : "homepage.html";
-        }, 800);
-
-      } catch (error) {
-        showMessage("loginMessage", error.message, "error");
-      } finally {
-        button.disabled = false;
-        button.textContent = "Sign In";
-      }
     }
 </script>
